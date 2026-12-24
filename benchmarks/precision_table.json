@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "case": "shop_total",
+      "expected": [
+        "return_compat",
+        "signature_compat"
+      ],
+      "fired": [
+        "return_compat",
+        "signature_compat"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "precision": 1.0
+    },
+    {
+      "case": "import_chain",
+      "expected": [
+        "signature_compat"
+      ],
+      "fired": [
+        "signature_compat"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "precision": 1.0
+    },
+    {
+      "case": "dead_after_return",
+      "expected": [
+        "dead_code"
+      ],
+      "fired": [
+        "dead_code"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "precision": 1.0
+    },
+    {
+      "case": "loop_call",
+      "expected": [
+        "call_in_loop"
+      ],
+      "fired": [
+        "call_in_loop"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "precision": 1.0
+    },
+    {
+      "case": "missing_annotation",
+      "expected": [
+        "return_compat"
+      ],
+      "fired": [
+        "return_compat"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "precision": 1.0
+    }
+  ],
+  "overall_precision": 1.0
+}
