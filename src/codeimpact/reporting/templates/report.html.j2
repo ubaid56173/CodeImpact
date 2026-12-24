@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CodeImpact Report</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --ink: #1c1a16;
+      --muted: #5c574e;
+      --card: #fffdf8;
+      --line: #d9d2c5;
+      --error: #9b1c1c;
+      --warning: #8a5a00;
+      --info: #1f4e79;
+      --accent: #0f6b4c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, #e7f0ea 0, transparent 40%),
+        linear-gradient(180deg, #f8f5f0, var(--bg));
+      line-height: 1.5;
+    }
+    header {
+      padding: 2rem 1.5rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { margin: 0 0 0.25rem; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); }
+    main { padding: 1.25rem 1.5rem 3rem; max-width: 1100px; margin: 0 auto; }
+    .filters {
+      display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
+      margin: 1rem 0 1.5rem;
+    }
+    .filters label { font-size: 0.9rem; color: var(--muted); }
+    select, input[type="search"] {
+      border: 1px solid var(--line);
+      background: var(--card);
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+    }
+    .finding {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left-width: 5px;
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      margin: 0.75rem 0;
+    }
+    .finding.error { border-left-color: var(--error); }
+    .finding.warning { border-left-color: var(--warning); }
+    .finding.info { border-left-color: var(--info); }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      margin-right: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      background: #f0ebe3;
+      padding: 0.35rem 0.5rem;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 0.35rem;
+    }
+    section h2 { margin-top: 2rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); }
+    th, td { border: 1px solid var(--line); padding: 0.5rem 0.6rem; text-align: left; font-size: 0.92rem; }
+    th { background: #efe9df; }
+    .hidden { display: none; }
+    footer { color: var(--muted); font-size: 0.85rem; padding: 0 1.5rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CodeImpact</h1>
+    <p class="sub">Static dependency, change-impact, and compatibility report</p>
+    <p class="meta">
+      Target: <code>{{ report.project_root }}</code>
+      {% if report.baseline_root %} · Baseline: <code>{{ report.baseline_root }}</code>{% endif %}
+    </p>
+  </header>
+  <main>
+    <div class="filters">
+      <label>Severity
+        <select id="severityFilter">
+          <option value="all">all</option>
+          <option value="error">error</option>
+          <option value="warning">warning</option>
+          <option value="info">info</option>
+        </select>
+      </label>
+      <label>Rule
+        <select id="ruleFilter">
+          <option value="all">all</option>
+          {% for rule in rule_ids %}
+          <option value="{{ rule }}">{{ rule }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Search
+        <input id="searchFilter" type="search" placeholder="function, file, text…" />
+      </label>
+    </div>
+
+    <section>
+      <h2>Findings ({{ report.findings|length }})</h2>
+      {% if not report.findings %}
+      <p class="sub">No findings. That can mean a clean diff — or that rules did not apply.</p>
+      {% endif %}
+      {% for f in report.findings %}
+      <article class="finding {{ f.severity }}"
+               data-severity="{{ f.severity }}"
+               data-rule="{{ f.rule_id }}"
+               data-text="{{ f.message }} {{ f.function or '' }} {{ f.file or '' }}">
+        <div>
+          <span class="badge">{{ f.severity }}</span>
+          <span class="badge">{{ f.rule_id }}</span>
+          <span class="meta">confidence {{ '%.2f'|format(f.confidence) }}</span>
+        </div>
+        <p>{{ f.message }}</p>
+        <p class="meta">
+          {% if f.function %}<code>{{ f.function }}</code>{% endif %}
+          {% if f.file %} · {{ f.file }}{% if f.line %}:{{ f.line }}{% endif %}{% endif %}
+        </p>
+        {% if f.evidence and f.evidence.impact_paths %}
+          <div>
+            {% for p in f.evidence.impact_paths %}
+            <div class="path">{{ p }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </section>
+
+    <section>
+      <h2>Changed functions</h2>
+      {% if report.changes %}
+      <table>
+        <thead><tr><th>Function</th><th>Change</th><th>Reasons</th></tr></thead>
+        <tbody>
+        {% for c in report.changes %}
+          <tr>
+            <td><code>{{ c.qualname }}</code></td>
+            <td>{{ c.change_type }}</td>
+            <td>{{ c.reasons|join(', ') }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="sub">No baseline provided, or no function-level differences detected.</p>
+      {% endif %}
+    </section>
+
+    <section>
+      <h2>Impact summary</h2>
+      {% for item in report.impact %}
+        <h3><code>{{ item.function }}</code> ({{ item.change_type }})</h3>
+        <p class="meta">Impacted callers: {{ item.impacted_callers|join(', ') or '(none)' }}</p>
+        {% for p in item.paths %}
+          <div class="path">{{ p }}</div>
+        {% endfor %}
+      {% else %}
+        <p class="sub">No impact entries.</p>
+      {% endfor %}
+    </section>
+
+    <section>
+      <h2>Call graph</h2>
+      <p class="meta">{{ report.call_graph.nodes|length }} nodes · {{ report.call_graph.edges|length }} edges</p>
+      <table>
+        <thead><tr><th>From</th><th>To</th><th>Line</th></tr></thead>
+        <tbody>
+        {% for e in report.call_graph.edges %}
+          <tr><td><code>{{ e.from }}</code></td><td><code>{{ e.to }}</code></td><td>{{ e.lineno or '' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    {% if report.cycles %}
+    <section>
+      <h2>Cycles</h2>
+      {% for c in report.cycles %}
+        <div class="path">{{ c }}</div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if report.unresolved_calls %}
+    <section>
+      <h2>Unresolved calls (static limits)</h2>
+      <p class="sub">Honest false-negative candidates — dynamic or unsupported patterns.</p>
+      <table>
+        <thead><tr><th>Caller</th><th>Callee text</th><th>Line</th></tr></thead>
+        <tbody>
+        {% for u in report.unresolved_calls %}
+          <tr><td><code>{{ u.caller }}</code></td><td><code>{{ u.callee_name }}</code></td><td>{{ u.line }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+  </main>
+  <footer>
+    Generated by CodeImpact — findings are developer guidance, not a proof of correctness.
+  </footer>
+  <script>
+    const severity = document.getElementById('severityFilter');
+    const rule = document.getElementById('ruleFilter');
+    const search = document.getElementById('searchFilter');
+    function applyFilters() {
+      const s = severity.value;
+      const r = rule.value;
+      const q = search.value.trim().toLowerCase();
+      document.querySelectorAll('.finding').forEach(el => {
+        const okSev = s === 'all' || el.dataset.severity === s;
+        const okRule = r === 'all' || el.dataset.rule === r;
+        const okSearch = !q || (el.dataset.text || '').toLowerCase().includes(q);
+        el.classList.toggle('hidden', !(okSev && okRule && okSearch));
+      });
+    }
+    severity.addEventListener('change', applyFilters);
+    rule.addEventListener('change', applyFilters);
+    search.addEventListener('input', applyFilters);
+  </script>
+</body>
+</html>
