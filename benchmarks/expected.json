@@ -1,0 +1,27 @@
+{
+  "shop_total": {
+    "baseline": "tests/fixtures/shop_baseline",
+    "modified": "tests/fixtures/shop_modified",
+    "expected_rule_ids": ["signature_compat", "return_compat"]
+  },
+  "import_chain": {
+    "baseline": "tests/fixtures/import_chain_a",
+    "modified": "tests/fixtures/import_chain_b",
+    "expected_rule_ids": ["signature_compat"]
+  },
+  "dead_after_return": {
+    "baseline": null,
+    "modified": "tests/fixtures/dead_after_return",
+    "expected_rule_ids": ["dead_code"]
+  },
+  "loop_call": {
+    "baseline": null,
+    "modified": "tests/fixtures/loop_call",
+    "expected_rule_ids": ["call_in_loop"]
+  },
+  "missing_annotation": {
+    "baseline": "tests/fixtures/missing_annotation_baseline",
+    "modified": "tests/fixtures/missing_annotation_modified",
+    "expected_rule_ids": ["return_compat"]
+  }
+}
